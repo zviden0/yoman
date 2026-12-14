@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- הדף מדבר רק עם השרת של גוגל (Apps Script). הדפדפן חוסם כל כתובת אחרת. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="יומן תלמידים">
+<title>יומן תלמידים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --band:#0f4c5c; --band2:#145f72; --accent:#e36414; --bg:#f4f1ec; --card:#fff; --ink:#1d2a30; --mute:#5f6b70; --line:#e2ddd5; --ok:#2b7a4b; --warn:#b54708; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font-family:Assistant, Arial, sans-serif; font-size:17px; }
+  button, input, select, textarea { font:inherit; }
+  header { position:sticky; top:0; z-index:5; background:var(--band); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-family:Rubik, Arial, sans-serif; font-size:19px; margin:0; flex:1; }
+  header .who { font-size:13px; opacity:.85; }
+  header button { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:10px; padding:7px 12px; }
+  main { max-width:720px; margin:0 auto; padding:14px 12px 90px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .center { text-align:center; }
+  .mute { color:var(--mute); font-size:14px; }
+  .btn { border:0; border-radius:12px; padding:12px 16px; background:var(--band); color:#fff; font-weight:600; cursor:pointer; }
+  .btn.alt { background:#fff; color:var(--band); border:1.5px solid var(--band); }
+  .btn.accent { background:var(--accent); }
+  .btn.danger { background:#fff; color:var(--bad); border:1.5px solid var(--bad); }
+  .btn.small { padding:7px 11px; font-size:14px; border-radius:10px; }
+  .btn:disabled { opacity:.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grow { flex:1; }
+  input[type=text], input[type=tel], input[type=search], input[type=password], select, textarea {
+    width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; background:#fff; color:var(--ink); }
+  textarea { min-height:150px; resize:vertical; line-height:1.5; }
+  label.f { display:block; font-weight:600; margin:12px 0 6px; }
+  .chips { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-size:15px; cursor:pointer; color:var(--ink); }
+  .chip.on { background:var(--band); border-color:var(--band); color:#fff; }
+  .list .item { display:flex; align-items:center; gap:10px; width:100%; text-align:right; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:7px; cursor:pointer; color:var(--ink); }
+  .list .item b { font-size:17px; }
+  .badge { display:inline-block; font-size:12.5px; border-radius:999px; padding:2px 9px; background:#eef3f4; color:var(--band); margin-inline-start:4px; }
+  .badge.sens { background:#fdecea; color:var(--bad); }
+  .badge.warn { background:#fff4e5; color:var(--warn); }
+  .badge.ok { background:#e8f5ec; color:var(--ok); }
+  .note .meta { font-size:13.5px; color:var(--mute); margin-bottom:6px; }
+  .note .txt { white-space:pre-wrap; line-height:1.55; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
+  .tabs .chip { white-space:nowrap; }
+  .overlay { position:fixed; inset:0; background:rgba(15,30,35,.45); z-index:10; display:flex; align-items:flex-end; justify-content:center; }
+  .sheet { background:var(--bg); width:100%; max-width:720px; max-height:94vh; overflow:auto; border-radius:18px 18px 0 0; padding:16px 14px 24px; }
+  .sheet h2 { font-family:Rubik, Arial, sans-serif; font-size:19px; margin:0 0 6px; }
+  .mic { width:52px; height:52px; border-radius:50%; border:0; background:var(--accent); color:#fff; font-size:22px; cursor:pointer; flex:none; }
+  .mic.live { animation:pulse 1.2s infinite; background:var(--bad); }
+  @keyframes pulse { 50% { transform:scale(1.08); } }
+  .toggle { display:flex; align-items:center; gap:10px; padding:10px 0; }
+  .toggle input { width:22px; height:22px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat b { display:block; font-family:Rubik, Arial, sans-serif; font-size:24px; color:var(--band); }
+  .bar { height:9px; background:#e9e5de; border-radius:9px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--band2); }
+  .code { font-family:Rubik, Arial, sans-serif; font-size:34px; letter-spacing:8px; color:var(--band); text-align:center; direction:ltr; }
+  .linkbox { direction:ltr; text-align:left; font-size:13px; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#1d2a30; color:#fff; padding:11px 16px; border-radius:12px; font-size:15px; z-index:20; max-width:92vw; display:none; }
+  .spin { width:34px; height:34px; border:4px solid #d8d2c8; border-top-color:var(--band); border-radius:50%; animation:sp 1s linear infinite; margin:40px auto 12px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  table.log { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.log td { border-bottom:1px solid var(--line); padding:6px 4px; vertical-align:top; }
+  .warnbox { background:#fff4e5; border:1px solid #f5c98f; color:#7a3c06; border-radius:12px; padding:10px 12px; font-size:14.5px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">יומן תלמידים</h1>
+  <span class="who" id="who"></span>
+  <button id="adminBtn" data-act="admin" hidden>ניהול</button>
+</header>
+<main id="app"><div class="spin"></div></main>
+<div id="layer"></div>
+<div id="toast"></div>
+
+<script>
+/*
+ * יומן תלמידים – הדף העצמאי (גרסה 2)
+ * הקישור האישי נראה כך: https://.../#s=<מזהה הפריסה>&t=<טוקן>
+ * החלק שאחרי # נשאר בטלפון ולא נשלח לאתר שמארח את הדף.
+ * כל המידע עובר ישירות בין הטלפון לבין גוגל (Apps Script בחשבון המנהל).
+ */
+const LINK = (() => {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const o = { s: h.get('s') || '', a: h.get('a') || '', t: (h.get('t') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 80) };
+  const valid = x => /^[A-Za-z0-9_-]{4,200}$/.test(x.s) && /^[A-Za-z0-9.-]{0,100}$/.test(x.a) && x.t;
+  if (valid(o)) { try { localStorage.setItem('yoman_last', JSON.stringify(o)); } catch (e) {} return o; }
+  try { const last = JSON.parse(localStorage.getItem('yoman_last') || 'null'); if (last && valid(last)) return last; } catch (e) {}
+  return null;
+})();
+const T = LINK ? LINK.t : '';
+const ENDPOINT = LINK ? 'https://script.google.com/' + (LINK.a ? 'a/macros/' + LINK.a : 'macros') + '/s/' + LINK.s + '/exec' : '';
+const KEY = 'yoman_' + T;
+let DEV = '';
+try { DEV = localStorage.getItem(KEY) || ''; } catch (e) {}
+
+const S = { me: null, q: '', cls: '', cur: null, notes: [], list: [], admin: null, tab: 'staff' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dstr = ts => ts ? new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }) : '';
+const nameOf = s => s.first + ' ' + s.last;
+
+function toast(msg, ms) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, ms || 3200);
+}
+
+async function run(fn, ...args) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const r = await fetch(ENDPOINT, {
+      method: 'POST', redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn, args })
+    });
+    const txt = await r.text();
+    try { return JSON.parse(txt); }
+    catch (e) { throw new Error('BADREPLY'); }
+  } finally { clearTimeout(timer); }
+}
+
+async function api(action, p) {
+  let r;
+  try { r = await run('api', { t: T, d: DEV }, action, p || {}); }
+  catch (e) { throw new Error(netMsg(e)); }
+  if (r && r.ok) return r.data;
+  if (r && r.code === 'LOGIN') { forget(); showLogin(); throw new Error('LOGIN'); }
+  throw new Error((r && r.msg) || 'משהו השתבש. נסו שוב.');
+}
+
+function netMsg(e) {
+  if (e && e.message === 'BADREPLY') return 'השרת ענה בצורה לא צפויה. אם זה חוזר, כדאי לפנות למנהל.';
+  return 'אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.';
+}
+function oops(e) { if (e && e.message !== 'LOGIN') toast(e.message || 'משהו השתבש.', 4500); }
+function forget() { DEV = ''; try { localStorage.removeItem(KEY); } catch (e) {} }
+
+/* ---------- כניסה ---------- */
+
+function showLogin(msg) {
+  $('#who').textContent = ''; $('#adminBtn').hidden = true; closeLayer();
+  $('#app').innerHTML = `
+    <div class="card center" style="margin-top:30px">
+      <h2 style="font-family:Rubik;margin:6px 0 4px">כניסה ליומן</h2>
+      <p class="mute">הקלידו את הקוד בן 4 הספרות שקיבלתם מהמנהל.<br>צריך לעשות את זה רק פעם אחת במכשיר הזה.</p>
+      <input id="code" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="4"
+        style="text-align:center;font-size:30px;letter-spacing:10px;max-width:220px;margin:10px auto;display:block" placeholder="••••">
+      <button class="btn" id="go" data-act="login" style="width:100%;max-width:220px">כניסה</button>
+      <p class="mute" id="lmsg" style="color:var(--bad)">${esc(msg || '')}</p>
+    </div>`;
+  const c = $('#code'); c.focus();
+  c.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 4); if (c.value.length === 4) doLogin(); });
+}
+
+async function doLogin() {
+  const c = $('#code'); const code = c.value;
+  if (code.length !== 4) { $('#lmsg').textContent = 'הקוד צריך להיות 4 ספרות.'; return; }
+  $('#go').disabled = true; $('#lmsg').textContent = '';
+  try {
+    const r = await run('login', T, code);
+    if (!r.ok) { $('#lmsg').textContent = r.msg; c.value = ''; $('#go').disabled = false; c.focus(); return; }
+    DEV = r.d; try { localStorage.setItem(KEY, DEV); } catch (e) {}
+    await boot();
+  } catch (e) { $('#lmsg').textContent = netMsg(e); $('#go').disabled = false; }
+}
+
+async function boot() {
+  $('#app').innerHTML = '<div class="spin"></div>';
+  try {
+    S.me = await api('me');
+    $('#who').textContent = S.me.name + ' · ' + S.me.roleHe;
+    $('#adminBtn').hidden = !S.me.isAdmin;
+    showList();
+  } catch (e) { if (e.message !== 'LOGIN') $('#app').innerHTML = `<div class="card center">${esc(e.message)}<br><br><button class="btn" data-act="reload">לנסות שוב</button></div>`; }
+}
+
+/* ---------- רשימת תלמידים ---------- */
+
+function filtered() {
+  const q = S.q.trim();
+  return S.me.students.filter(s => (!S.cls || s.cls === S.cls) && (!q || (nameOf(s) + ' ' + s.cls).includes(q)));
+}
+
+function showList() {
+  S.cur = null; closeLayer();
+  const classes = [...new Set(S.me.students.map(s => s.cls))];
+  const list = filtered(); S.list = list;
+  $('#app').innerHTML = `
+    <input id="q" type="search" placeholder="חיפוש תלמיד לפי שם" value="${esc(S.q)}">
+    <div class="chips" style="margin-top:10px">
+      <button class="chip ${S.cls ? '' : 'on'}" data-act="cls" data-v="">הכל</button>
+      ${classes.map(c => `<button class="chip ${S.cls === c ? 'on' : ''}" data-act="cls" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>
+    ${S.me.onlyOwn ? '<p class="mute">אפשר לכתוב רשומות על תלמידי הכיתות שלך. רשומות של אחרים לא מוצגות.</p>' : ''}
+    <div class="list">
+      ${list.map(s => `<button class="item" data-act="open" data-id="${esc(s.id)}">
+          <span class="grow"><b>${esc(nameOf(s))}</b> <span class="badge">${esc(s.cls)}</span>
+          ${s.status ? `<span class="badge ${s.status === 'עוזב' ? 'warn' : ''}">${esc(s.status)}</span>` : ''}</span>
+          <span class="mute">‹</span></button>`).join('')}
+      ${list.length ? '' : `<div class="card center mute">${S.me.students.length ? 'לא נמצאו תלמידים.' : 'עוד אין תלמידים שמשויכים אליך. אפשר לבקש מהמנהל לשייך כיתה.'}</div>`}
+    </div>`;
+  const q = $('#q');
+  q.addEventListener('input', () => { S.q = q.value; const pos = q.selectionStart; showList(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
+}
+
+/* ---------- תלמיד ---------- */
+
+async function openStudent(id) {
+  const s = S.me.students.find(x => x.id === id); if (!s) return;
+  S.cur = s; S.notes = [];
+  renderStudent(true);
+  if (S.me.onlyOwn) openForm();
+  try { S.notes = await api('notes', { sid: id }); renderStudent(false); } catch (e) { oops(e); }
+}
+
+function renderStudent(loading) {
+  const s = S.cur; if (!s) return;
+  $('#app').innerHTML = `
+    <button class="btn alt small" data-act="back">‹ חזרה לרשימה</button>
+    <div class="card" style="margin-top:10px">
+      <h2 style="font-family:Rubik;margin:0 0 4px">${esc(nameOf(s))}</h2>
+      <div class="mute">כיתה ${esc(s.cls)}${s.homeroom ? ' · מחנך: ' + esc(s.homeroom) : ''}
+        ${s.status ? ` <span class="badge ${s.status === 'עוזב' ? 'warn' : ''}">סוף שנה: ${esc(s.status)}</span>` : ''}</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn accent grow" data-act="new">+ רשומה חדשה</button>
+        ${S.me.canReport ? '<button class="btn alt" data-act="report">דוח מצב</button>' : ''}
+      </div>
+    </div>
+    ${loading ? '<div class="spin"></div>' : notesHtml()}`;
+}
+
+function notesHtml() {
+  if (!S.notes.length) return `<div class="card center mute">${S.me.onlyOwn ? 'עוד לא כתבת רשומות על התלמיד.' : 'עוד אין רשומות על התלמיד.'}</div>`;
+  return S.notes.map(n => `
+    <div class="card note">
+      <div class="meta">${dstr(n.ts)} · ${esc(n.writer)} (${esc(n.role)}) · שיחה עם ${esc(n.withWhom)}${n.updated ? ' · נערך' : ''}</div>
+      <div>${n.tags.map(t => `<span class="badge">${esc(t)}</span>`).join('')}${n.sens ? '<span class="badge sens">רגיש</span>' : ''}</div>
+      <div class="txt" style="margin-top:6px">${esc(n.text)}</div>
+      ${(n.canEdit || n.canDelete) ? `<div class="row" style="margin-top:10px">
+        ${n.canEdit ? `<button class="btn alt small" data-act="edit" data-id="${esc(n.id)}">עריכה</button>` : ''}
+        ${n.canDelete ? `<button class="btn danger small" data-act="del" data-id="${esc(n.id)}">מחיקה</button>` : ''}
+      </div>` : ''}
+    </div>`).join('');
+}
+
+/* ---------- טופס רשומה ---------- */
+
+let F = null;
+const draftKey = sid => 'yoman_draft_' + T + '_' + sid;
+
+function openForm(note) {
+  const s = S.cur;
+  let draft = null;
+  if (!note) { try { draft = JSON.parse(localStorage.getItem(draftKey(s.id)) || 'null'); } catch (e) {} }
+  const src = note || draft || {};
+  F = { id: note ? note.id : null, withWhom: src.withWhom || 'התלמיד', tags: (src.tags || []).slice(), sens: !!src.sens, text: src.text || '' };
+  const idx = S.list.findIndex(x => x.id === s.id);
+  const next = (!note && idx >= 0) ? S.list[idx + 1] : null;
+  layer(`
+    <h2>${note ? 'עריכת רשומה' : 'רשומה חדשה'}: ${esc(nameOf(s))}</h2>
+    <label class="f">עם מי הייתה השיחה?</label>
+    <div class="chips" id="fw">${S.me.withWhom.map(w => `<button class="chip ${F.withWhom === w ? 'on' : ''}" data-act="fw" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+    <label class="f">נושא (אפשר יותר מאחד)</label>
+    <div class="chips" id="ft">${S.me.tags.map(t => `<button class="chip ${F.tags.includes(t) ? 'on' : ''}" data-act="ft" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <label class="toggle"><input type="checkbox" id="fs" ${F.sens ? 'checked' : ''}>
+      <span>רגיש<br><span class="mute">יראו רק המנהל, היועץ, הפסיכולוג והרכז החברתי</span></span></label>
+    <label class="f">סיכום השיחה</label>
+    <div class="row" style="align-items:flex-start">
+      <textarea id="ftx" class="grow" placeholder="כתבו סיכום קצר אחרי השיחה. אפשר גם להקליט את הסיכום בכפתור המיקרופון, לא את השיחה עצמה.">${esc(F.text)}</textarea>
+      <button class="mic" id="mic" data-act="mic" title="הקלטת סיכום" hidden>🎤</button>
+    </div>
+    <p class="mute" id="micmsg">${SR ? 'לחצו על המיקרופון ודברו. לחיצה נוספת עוצרת.' : micHint('unsupported')}</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn grow" data-act="save">שמירה</button>
+      ${next ? `<button class="btn alt" data-act="saveNext" data-id="${esc(next.id)}">שמירה ומעבר ל${esc(next.first)}</button>` : ''}
+      <button class="btn alt" data-act="close">ביטול</button>
+    </div>
+    ${note ? `<p class="mute">אפשר לערוך עד ${S.me.editDays} ימים מהכתיבה.</p>` : ''}`);
+  if (SR && !micBlocked) $('#mic').hidden = false;
+  const tx = $('#ftx');
+  tx.addEventListener('input', () => { F.text = tx.value; saveDraft(); });
+  $('#fs').addEventListener('change', e => { F.sens = e.target.checked; saveDraft(); });
+}
+
+function saveDraft() {
+  if (!F || F.id || !S.cur) return;
+  try { localStorage.setItem(draftKey(S.cur.id), JSON.stringify(F)); } catch (e) {}
+}
+
+async function saveNote(nextId) {
+  stopMic();
+  F.text = $('#ftx').value;
+  if (!F.text.trim()) { toast('הרשומה ריקה. כתבו או הקליטו סיכום קצר.'); return; }
+  const btns = document.querySelectorAll('.sheet .btn'); btns.forEach(b => b.disabled = true);
+  try {
+    const payload = { sid: S.cur.id, withWhom: F.withWhom, tags: F.tags, sens: F.sens, text: F.text };
+    if (F.id) await api('editNote', Object.assign({ id: F.id }, payload));
+    else await api('addNote', payload);
+    try { localStorage.removeItem(draftKey(S.cur.id)); } catch (e) {}
+    toast('נשמר');
+    closeLayer();
+    if (nextId) { await openStudent(nextId); if (!S.me.onlyOwn) openForm(); }
+    else { S.notes = await api('notes', { sid: S.cur.id }); renderStudent(false); }
+  } catch (e) { oops(e); btns.forEach(b => b.disabled = false); }
+}
+
+/* ---------- הכתבה קולית ---------- */
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function micHint(kind) {
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (kind === 'denied') return mobile
+    ? 'הדפדפן לא קיבל אישור למיקרופון. לחצו על סמל המנעול (או ⓘ) ליד הכתובת, אפשרו מיקרופון, ונסו שוב.'
+    : 'הדפדפן לא קיבל אישור למיקרופון. לחצו על סמל המנעול ליד הכתובת, בחרו "מיקרופון: לאפשר", ונסו שוב.';
+  if (kind === 'nomic') return 'לא נמצא מיקרופון במכשיר הזה. אפשר להקליד את הסיכום.';
+  if (kind === 'network') return 'ההכתבה צריכה חיבור לאינטרנט. נסו שוב בעוד רגע, או הקלידו.';
+  return mobile
+    ? 'הדפדפן הזה לא תומך בהכתבה. פתחו את הקישור בכרום, או לחצו על המיקרופון שבמקלדת של הטלפון.'
+    : 'הדפדפן הזה לא תומך בהכתבה. פתחו את הקישור בכרום (או Edge).';
+}
+let rec = null, micBlocked = false;
+
+function toggleMic() {
+  if (rec) return stopMic();
+  const tx = $('#ftx'); const base = tx.value ? tx.value.replace(/\s*$/, ' ') : '';
+  let finalText = '';
+  try {
+    rec = new SR(); rec.lang = 'he-IL'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+        else interim += e.results[i][0].transcript;
+      }
+      tx.value = base + finalText + interim; if (F) { F.text = tx.value; saveDraft(); }
+    };
+    rec.onerror = e => {
+      const m = $('#micmsg'); if (!m) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') m.textContent = micHint('denied');
+      else if (e.error === 'audio-capture') m.textContent = micHint('nomic');
+      else if (e.error === 'network') m.textContent = micHint('network');
+      else if (e.error === 'language-not-supported') m.textContent = micHint('unsupported');
+    };
+    rec.onend = () => {
+      rec = null; const m = $('#mic'); if (m) m.classList.remove('live');
+      const msg = $('#micmsg'); if (msg && /^מקליט/.test(msg.textContent)) msg.textContent = 'ההקלטה נעצרה. אפשר ללחוץ שוב על המיקרופון ולהמשיך.';
+    };
+    rec.start();
+    $('#mic').classList.add('live'); $('#micmsg').textContent = 'מקליט… דברו בחופשיות. לחיצה על המיקרופון עוצרת.';
+  } catch (e) {
+    rec = null; const m = $('#mic'); if (m) m.classList.remove('live');
+    $('#micmsg').textContent = micHint('unsupported');
+  }
+}
+function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} rec = null; } const m = $('#mic'); if (m) m.classList.remove('live'); }
+
+/* ---------- דוח מצב ---------- */
+
+async function showReport() {
+  layer('<h2>דוח מצב: ' + esc(nameOf(S.cur)) + '</h2><div class="spin"></div>');
+  try {
+    const r = await api('report', { sid: S.cur.id });
+    const max = Math.max(1, ...Object.values(r.byTag));
+    layer(`
+      <h2>דוח מצב: ${esc(nameOf(S.cur))}</h2>
+      <p class="mute">מבוסס על הרשומות שמותר לך לראות.${r.first ? ' מ-' + dstr(r.first) + ' עד ' + dstr(r.last) + '.' : ''}</p>
+      <div class="stats">
+        <div class="stat"><b>${r.total}</b>רשומות</div>
+        <div class="stat"><b>${r.last30}</b>ב-30 יום</div>
+        <div class="stat"><b>${r.sens}</b>רגישות</div>
+      </div>
+      <div class="card">
+        <b>לפי נושא</b>
+        ${Object.entries(r.byTag).map(([k, v]) => `<div class="row" style="margin-top:8px"><span style="width:80px">${esc(k)}</span><div class="bar grow"><i style="width:${Math.round(v / max * 100)}%"></i></div><span style="width:24px">${v}</span></div>`).join('')}
+        <div class="mute" style="margin-top:10px">שיחות עם: ${Object.entries(r.byWith).map(([k, v]) => esc(k) + ' ' + v).join(' · ') || 'אין'}</div>
+        <div class="mute">כתבו: ${Object.entries(r.byRole).map(([k, v]) => esc(k) + ' ' + v).join(' · ') || 'אין'}</div>
+      </div>
+      ${r.key.length ? `<div class="card"><b>מה סוכם ומה במעקב</b>${r.key.map(k => `<div style="margin-top:7px"><span class="mute">${dstr(k.ts)}</span> ${esc(k.text)}</div>`).join('')}</div>` : ''}
+      ${r.recent.length ? `<div class="card"><b>רשומות אחרונות</b>${r.recent.map(k => `<div style="margin-top:7px"><span class="mute">${dstr(k.ts)} · ${esc(k.role)} · ${esc(k.withWhom)}</span><br>${esc(k.text)}${k.text.length >= 160 ? '…' : ''}</div>`).join('')}</div>` : ''}
+      <div id="ai">${S.me.aiOn ? '<button class="btn accent" data-act="ai" style="width:100%">סיכום בבינה מלאכותית</button><p class="mute">נשלח תוכן הרשומות בלי שם התלמיד ובלי שמות הכותבים.</p>' : ''}</div>
+      <button class="btn alt" data-act="close" style="width:100%;margin-top:8px">סגירה</button>`);
+  } catch (e) { closeLayer(); oops(e); }
+}
+
+async function aiReport() {
+  const box = $('#ai'); box.innerHTML = '<div class="spin"></div><p class="mute center">כותב סיכום… זה יכול לקחת עד דקה.</p>';
+  try {
+    const r = await api('aiReport', { sid: S.cur.id });
+    box.innerHTML = `<div class="card"><b>סיכום בינה מלאכותית</b><div class="txt note" style="white-space:pre-wrap;margin-top:8px;line-height:1.6">${esc(r.text)}</div>
+      <p class="mute">הסיכום נכתב אוטומטית ויכול לטעות. כדאי לבדוק מול הרשומות עצמן.</p></div>`;
+  } catch (e) { box.innerHTML = ''; oops(e); }
+}
+
+/* ---------- ניהול ---------- */
+
+async function showAdmin(tab) {
+  closeLayer(); S.cur = null; if (tab) S.tab = tab;
+  $('#app').innerHTML = '<div class="spin"></div>';
+  try { S.admin = await api('adminData'); renderAdmin(); } catch (e) { oops(e); showList(); }
+}
+
+function renderAdmin() {
+  const A = S.admin, tabs = [['staff', 'צוות'], ['students', 'תלמידים'], ['year', 'סוף שנה'], ['settings', 'הגדרות'], ['log', 'יומן פעולות']];
+  let body = '';
+  if (S.tab === 'staff') body = staffTab(A);
+  if (S.tab === 'students') body = studentsTab(A);
+  if (S.tab === 'year') body = yearTab(A);
+  if (S.tab === 'settings') body = settingsTab(A);
+  if (S.tab === 'log') body = '<div class="spin"></div>';
+  $('#app').innerHTML = `
+    <button class="btn alt small" data-act="home">‹ חזרה לתלמידים</button>
+    <div class="tabs" style="margin-top:10px">${tabs.map(([k, v]) => `<button class="chip ${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${v}</button>`).join('')}</div>
+    ${!A.settings.url ? '<div class="warnbox">עוד לא הודבקה כתובת האפליקציה, ולכן אין קישורים אישיים. אפשר להדביק אותה בלשונית "הגדרות".</div>' : ''}
+    <div id="abody">${body}</div>`;
+  if (S.tab === 'log') loadLog();
+  if (S.tab === 'students') wireImport();
+}
+
+function staffTab(A) {
+  return `
+    <button class="btn accent" data-act="staffNew" style="width:100%;margin-bottom:10px">+ איש צוות חדש</button>
+    <div class="list">${A.staff.map(p => `
+      <button class="item" data-act="staff" data-id="${esc(p.id)}">
+        <span class="grow"><b>${esc(p.name)}</b> <span class="badge">${esc(p.roleHe)}</span>
+        ${p.classes ? `<span class="mute"> ${esc(p.classes)}</span>` : ''}
+        ${p.state !== 'פעיל' ? `<span class="badge sens">${esc(p.state)}</span>` : (p.devices ? '<span class="badge ok">מחובר</span>' : '<span class="badge warn">עוד לא נכנס</span>')}</span>
+        <span class="mute">‹</span></button>`).join('')}</div>`;
+}
+
+const CLASS_HINT = {
+  'מחנך': 'הכיתה שלו, למשל ז1',
+  'מורה מקצועי': 'הכיתות שהוא מלמד, למשל ז1, ז2, ח3',
+  'יועץ': 'ריק = כל התלמידים. אפשר לכתוב כיתות כדי להגביל',
+  'פסיכולוג': 'ריק = כל התלמידים. אפשר לכתוב כיתות כדי להגביל',
+  'רכז חברתי': 'רואה את כל התלמידים, אין צורך בכיתות',
+  'מנהל': 'רואה את כל התלמידים'
+};
+
+function staffForm(p) {
+  const A = S.admin; p = p || { name: '', roleHe: 'מחנך', classes: '' };
+  layer(`
+    <h2>${p.id ? 'פרטי איש צוות' : 'איש צוות חדש'}</h2>
+    ${p.id ? `
+      <div class="card center">
+        <div class="mute">קוד כניסה (למסור בעל פה)</div>
+        <div class="code">${esc(p.code)}</div>
+        <div class="mute">${p.state === 'פעיל' ? (p.devices ? 'מחובר ב-' + p.devices + ' מכשירים' : 'עוד לא נכנס') : 'מצב: ' + esc(p.state)}</div>
+      </div>
+      <div class="card">
+        <b>קישור אישי</b>
+        ${p.link ? `<input type="text" class="linkbox" readonly value="${esc(p.link)}" id="plink" style="margin-top:8px">
+        <div class="row" style="margin-top:8px">
+          <button class="btn small" data-act="copy">העתקה</button>
+          <button class="btn small accent" data-act="wa" data-name="${esc(p.name)}">שליחה בוואטסאפ</button>
+        </div>
+        <p class="mute">בוואטסאפ נשלח רק הקישור. את הקוד מוסרים בעל פה.</p>` : '<p class="mute">אין קישור עד שמדביקים את כתובת האפליקציה בהגדרות.</p>'}
+      </div>` : ''}
+    <div class="card">
+      <label class="f" style="margin-top:0">שם</label><input type="text" id="sn" value="${esc(p.name)}">
+      <label class="f">תפקיד</label>
+      <select id="sr">${A.roles.map(r => `<option ${r === p.roleHe ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+      <label class="f">כיתות</label><input type="text" id="sc" value="${esc(p.classes)}" placeholder="ז1, ז2">
+      <p class="mute" id="shint">${esc(CLASS_HINT[p.roleHe] || '')}</p>
+      <button class="btn" data-act="staffSave" data-id="${esc(p.id || '')}" style="width:100%">שמירה</button>
+    </div>
+    ${p.id ? `<div class="card">
+      <div class="row">
+        <button class="btn alt small" data-act="newCode" data-id="${esc(p.id)}">קוד חדש</button>
+        <button class="btn alt small" data-act="newLink" data-id="${esc(p.id)}">קישור חדש</button>
+        ${p.state === 'פעיל' && p.roleHe !== 'מנהל' ? `<button class="btn danger small" data-act="revoke" data-id="${esc(p.id)}">ביטול גישה</button>` : ''}
+      </div>
+      <p class="mute">קוד חדש: גם פותח נעילה ומחזיר גישה שבוטלה. קישור חדש: הקישור הישן מפסיק לעבוד והטלפונים צריכים להיכנס מחדש. ביטול גישה: מנתק מיד את כל הטלפונים שלו.</p>
+    </div>` : ''}
+    <button class="btn alt" data-act="close" style="width:100%">סגירה</button>`);
+  $('#sr').addEventListener('change', e => { $('#shint').textContent = CLASS_HINT[e.target.value] || ''; });
+}
+
+function studentsTab(A) {
+  const by = {};
+  A.students.forEach(s => { by[s.cls] = (by[s.cls] || 0) + 1; });
+  return `
+    <div class="card">
+      <b>ייבוא תלמידים מאקסל</b>
+      <p class="mute">באקסל, סמנו את העמודות: שם פרטי, שם משפחה, כיתה, מחנך (אפשר עם שורת הכותרות), העתיקו והדביקו כאן. תלמיד שכבר קיים יעודכן בכיתה ובמחנך. אפשר גם לבחור קובץ CSV.</p>
+      <textarea id="imp" placeholder="שם פרטי&#9;שם משפחה&#9;כיתה&#9;מחנך"></textarea>
+      <input type="file" id="impf" accept=".csv,.txt" style="margin-top:8px">
+      <div class="row" style="margin-top:10px">
+        <button class="btn" data-act="impCheck">בדיקה</button>
+        <button class="btn accent" data-act="impDo" id="impDo" disabled>ייבוא</button>
+      </div>
+      <div id="impRes" class="mute" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><b>${A.students.length} תלמידים</b>
+      <div class="mute" style="margin-top:6px">${Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], 'he')).map(([c, n]) => esc(c) + ': ' + n).join(' · ') || 'עוד לא יובאו תלמידים.'}</div>
+      <p class="mute">אפשר גם לתקן שם או כיתה ישירות בגיליון "תלמידים".</p>
+    </div>`;
+}
+
+function wireImport() {
+  const f = $('#impf'); if (!f) return;
+  f.addEventListener('change', () => {
+    const file = f.files[0]; if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => { $('#imp').value = rd.result; $('#impDo').disabled = true; $('#impRes').textContent = 'הקובץ נטען. לחצו "בדיקה".'; };
+    rd.readAsText(file, 'UTF-8');
+  });
+  $('#imp').addEventListener('input', () => { $('#impDo').disabled = true; });
+}
+
+async function importStudents(commit) {
+  const text = $('#imp').value;
+  if (!text.trim()) { toast('אין מה לייבא. הדביקו קודם את הרשימה.'); return; }
+  $('#impRes').textContent = commit ? 'מייבא…' : 'בודק…';
+  try {
+    const r = await api('importStudents', { text, commit });
+    const sk = r.skipped.length ? `<br><span style="color:var(--warn)">ידולגו ${r.skipped.length}:</span><br>${r.skipped.slice(0, 15).map(esc).join('<br>')}` : '';
+    const head = commit ? `הייבוא הסתיים: נוספו ${r.added}, עודכנו ${r.updated}, ללא שינוי ${r.same}.`
+                        : `בבדיקה: יתווספו ${r.added}, יעודכנו ${r.updated}, ללא שינוי ${r.same}.`;
+    $('#impRes').innerHTML = head + sk;
+    $('#impDo').disabled = commit || !(r.added + r.updated);
+    if (commit) { S.admin = await api('adminData'); S.me = await api('me'); const keep = $('#impRes').innerHTML; renderAdmin(); $('#impRes').innerHTML = keep; }
+  } catch (e) { $('#impRes').textContent = ''; oops(e); }
+}
+
+function yearTab(A) {
+  const fg = A.settings.finalGrade;
+  const list = A.students.filter(s => s.cls.replace(/[\s'"׳״\-.]/g, '').startsWith(fg));
+  const cnt = st => list.filter(s => s.status === st).length;
+  return `
+    <div class="card">
+      <b>סוף שנה בשכבה ${esc(fg)}</b>
+      <p class="mute">את ההחלטה מסמנים עד ${esc(A.settings.decision)}. בבוקר של ${esc(A.settings.decision)} נמחקים מהיומן מי שסומנו "עוזב" וכל הרשומות שלהם. מי שמסומן "עדיין אין החלטה" או לא סומן נשאר. יומיים לפני נשלחת תזכורת במייל.</p>
+      <div class="mute">ממשיכים ${cnt('ממשיך')} · עוזבים ${cnt('עוזב')} · אין החלטה ${cnt('עדיין אין החלטה')} · לא סומנו ${cnt('')}</div>
+    </div>
+    <div class="list">${list.map(s => `
+      <div class="item" style="cursor:default">
+        <span class="grow"><b>${esc(s.first + ' ' + s.last)}</b> <span class="badge">${esc(s.cls)}</span></span>
+        <select data-sid="${esc(s.id)}" class="st" style="width:auto">
+          <option value="" ${!s.status ? 'selected' : ''}>לא סומן</option>
+          ${A.statuses.map(x => `<option ${s.status === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}
+        </select>
+      </div>`).join('') || '<div class="card center mute">אין תלמידים בשכבה הזאת.</div>'}</div>`;
+}
+
+function settingsTab(A) {
+  const s = A.settings;
+  return `
+    <div class="card">
+      <label class="f" style="margin-top:0">כתובת האפליקציה</label>
+      <input type="text" id="setUrl" class="linkbox" value="${esc(s.url)}" placeholder="https://script.google.com/.../exec">
+      <p class="mute">הכתובת שקיבלתם בפריסה (מסתיימת ב-exec).</p>
+      <label class="f">כתובת המסך (הדף העצמאי)</label>
+      <input type="text" id="setFront" class="linkbox" value="${esc(s.front || '')}" placeholder="https://...github.io/yoman/">
+      <p class="mute">${s.front && !s.frontOk ? 'שימו לב: כתובת האפליקציה למעלה לא בצורה הרגילה, ולכן הקישורים עדיין מובילים לאפליקציה הישנה.' : 'כשהשדה מלא, הקישורים האישיים מובילים לדף העצמאי, ושם ההקלטה בקול עובדת.'}</p>
+      <label class="f">תאריך ההחלטה על עוזבים</label>
+      <input type="text" id="setDec" value="${esc(s.decision.replace('.', '/'))}" placeholder="20/07">
+      <label class="f">תזכורת חוזרת אחרי תאריך ההחלטה, כל כמה ימים</label>
+      <input type="tel" id="setRep" value="${esc(s.repeat)}" placeholder="עוד לא נקבע">
+      <p class="mute">ריק = אין תזכורת חוזרת. התזכורות נשלחות אל: ${esc(s.mail || 'לא הוגדר (אפשר להגדיר בגיליון "הגדרות")')}</p>
+    </div>
+    <div class="card">
+      <b>דוח בינה מלאכותית (רשות, בתשלום)</b>
+      <p class="mute">הדוח החינמי עובד תמיד. סיכום בבינה מלאכותית דורש חשבון בתשלום אצל Anthropic, ולפני שמפעילים אותו עם נתונים אמיתיים כדאי לבדוק עם הפיקוח.</p>
+      <label class="f">מצב</label>
+      <select id="setAi"><option ${s.ai !== 'Claude' ? 'selected' : ''} value="כבוי">כבוי</option><option ${s.ai === 'Claude' ? 'selected' : ''} value="Claude">פעיל (Claude)</option></select>
+      <label class="f">מודל</label><input type="text" id="setModel" class="linkbox" value="${esc(s.model)}">
+      <label class="f">מפתח (API key)</label>
+      <input type="password" id="setKey" class="linkbox" placeholder="${s.hasKey ? 'יש מפתח שמור. אפשר להדביק חדש כדי להחליף' : 'sk-ant-...'}" autocomplete="off">
+      ${s.hasKey ? '<button class="btn danger small" data-act="clearKey" style="margin-top:8px">מחיקת המפתח</button>' : ''}
+    </div>
+    <button class="btn" data-act="saveSet" style="width:100%">שמירת ההגדרות</button>`;
+}
+
+async function loadLog() {
+  try {
+    const rows = await api('logView');
+    $('#abody').innerHTML = `<div class="card"><table class="log">${rows.map(r => `<tr><td class="mute" style="white-space:nowrap">${esc(r.when)}</td><td><b>${esc(r.who)}</b> ${esc(r.what)}<br><span class="mute">${esc(r.details)}</span></td></tr>`).join('') || '<tr><td>אין עדיין פעולות.</td></tr>'}</table></div>`;
+  } catch (e) { oops(e); }
+}
+
+/* ---------- שכבה צפה ---------- */
+
+function layer(html) {
+  $('#layer').innerHTML = `<div class="overlay" data-act="bg"><div class="sheet">${html}</div></div>`;
+}
+function closeLayer() { stopMic(); $('#layer').innerHTML = ''; F = null; }
+
+/* ---------- לחיצות ---------- */
+
+const ACT = {
+  reload: () => location.reload(),
+  login: doLogin,
+  cls: el => { S.cls = el.dataset.v; showList(); },
+  open: el => openStudent(el.dataset.id),
+  back: () => showList(),
+  home: () => showList(),
+  new: () => openForm(),
+  edit: el => openForm(S.notes.find(n => n.id === el.dataset.id)),
+  del: async el => {
+    if (!confirm('למחוק את הרשומה? המחיקה נרשמת ביומן הפעולות.')) return;
+    try { await api('deleteNote', { id: el.dataset.id }); S.notes = await api('notes', { sid: S.cur.id }); renderStudent(false); toast('נמחק'); } catch (e) { oops(e); }
+  },
+  fw: el => { F.withWhom = el.dataset.v; document.querySelectorAll('#fw .chip').forEach(c => c.classList.toggle('on', c === el)); saveDraft(); },
+  ft: el => { const v = el.dataset.v; F.tags = F.tags.includes(v) ? F.tags.filter(x => x !== v) : F.tags.concat(v); el.classList.toggle('on'); saveDraft(); },
+  mic: toggleMic,
+  save: () => saveNote(),
+  saveNext: el => saveNote(el.dataset.id),
+  close: closeLayer,
+  bg: (el, e) => { if (e.target === el && !F) closeLayer(); },
+  report: showReport,
+  ai: aiReport,
+  admin: () => showAdmin(),
+  tab: el => { S.tab = el.dataset.v; renderAdmin(); },
+  staffNew: () => staffForm(),
+  staff: el => staffForm(S.admin.staff.find(p => p.id === el.dataset.id)),
+  staffSave: async el => {
+    const p = { id: el.dataset.id || '', name: $('#sn').value, roleHe: $('#sr').value, classes: $('#sc').value };
+    el.disabled = true;
+    try { const r = await api('saveStaff', p); await refreshAdmin(); staffForm(r); toast(p.id ? 'נשמר' : 'נוסף. עכשיו אפשר לשלוח לו את הקישור ולמסור את הקוד.', 5000); }
+    catch (e) { el.disabled = false; oops(e); }
+  },
+  newCode: el => staffOp('newCode', el.dataset.id, 'ליצור קוד חדש? הקוד הישן יפסיק לעבוד לכניסות חדשות.'),
+  newLink: el => staffOp('newLink', el.dataset.id, 'ליצור קישור חדש? הקישור הישן יפסיק לעבוד, וכל הטלפונים שלו יצטרכו להיכנס מחדש.'),
+  revoke: el => staffOp('revoke', el.dataset.id, 'לבטל את הגישה? כל הטלפונים שלו ינותקו מיד. אפשר להחזיר אחר כך עם "קוד חדש".'),
+  copy: () => {
+    const i = $('#plink'); i.select(); i.setSelectionRange(0, 9999);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    if (navigator.clipboard) navigator.clipboard.writeText(i.value).then(() => toast('הקישור הועתק'), () => toast(ok ? 'הקישור הועתק' : 'הקישור מסומן. אפשר להעתיק אותו ידנית.'));
+    else toast(ok ? 'הקישור הועתק' : 'הקישור מסומן. אפשר להעתיק אותו ידנית.');
+  },
+  wa: el => {
+    const msg = 'שלום ' + el.dataset.name + ', זה הקישור האישי שלך ליומן התלמידים:\n' + $('#plink').value +
+      '\n\nפותחים אותו בטלפון ומוסיפים למסך הבית. את קוד הכניסה אמסור לך בעל פה. בבקשה לא להעביר את הקישור לאחרים.';
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  },
+  impCheck: () => importStudents(false),
+  impDo: () => importStudents(true),
+  saveSet: async el => {
+    const p = { url: $('#setUrl').value, front: $('#setFront').value, decision: $('#setDec').value, repeat: $('#setRep').value, ai: $('#setAi').value, model: $('#setModel').value };
+    const k = $('#setKey').value.trim(); if (k) p.key = k;
+    el.disabled = true;
+    try { await api('saveSettings', p); S.me = await api('me'); await refreshAdmin(); toast('ההגדרות נשמרו'); }
+    catch (e) { el.disabled = false; oops(e); }
+  },
+  clearKey: async () => {
+    if (!confirm('למחוק את המפתח? הסיכום בבינה מלאכותית יפסיק לעבוד.')) return;
+    try { await api('saveSettings', { clearKey: true }); S.me = await api('me'); await refreshAdmin(); toast('המפתח נמחק'); } catch (e) { oops(e); }
+  }
+};
+
+async function staffOp(action, id, question) {
+  if (!confirm(question)) return;
+  try { const r = await api(action, { id }); await refreshAdmin(); staffForm(r); toast('בוצע'); } catch (e) { oops(e); }
+}
+
+async function refreshAdmin() { S.admin = await api('adminData'); renderAdmin(); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = ACT[el.dataset.act]; if (!fn) return;
+  if (el.dataset.act !== 'bg') e.preventDefault();
+  Promise.resolve(fn(el, e)).catch(oops);
+});
+
+document.addEventListener('change', async e => {
+  const sel = e.target.closest('select.st'); if (!sel) return;
+  const status = sel.value;
+  if (status === 'עוזב' && !confirm('לסמן "עוזב"? ב-' + S.admin.settings.decision + ' יימחקו התלמיד וכל הרשומות שלו.')) { renderAdmin(); return; }
+  try {
+    await api('setStatus', { sid: sel.dataset.sid, status });
+    const s = S.admin.students.find(x => x.id === sel.dataset.sid); if (s) s.status = status;
+    const m = S.me.students.find(x => x.id === sel.dataset.sid); if (m) m.status = status;
+    renderAdmin(); toast('נשמר');
+  } catch (err) { oops(err); renderAdmin(); }
+});
+
+/* ---------- התחלה ---------- */
+
+if (!T) {
+  $('#app').innerHTML = `<div class="card center" style="margin-top:30px"><h2 style="font-family:Rubik">צריך קישור אישי</h2><p class="mute">כדי להיכנס, פתחו את הקישור האישי שקיבלתם מהמנהל.</p></div>
+    <div class="card"><b>בדיקת הקלטה בקול</b>
+      <p class="mute">אפשר לבדוק כאן אם ההכתבה עובדת במכשיר הזה. שום דבר לא נשמר.</p>
+      <div class="row"><button class="mic" id="mic" data-act="mic" aria-label="הקלטה">🎤</button>
+      <textarea id="ftx" class="grow" style="min-height:90px" placeholder="לחצו על המיקרופון ואמרו משפט קצר"></textarea></div>
+      <p class="mute" id="micmsg">${SR ? 'לחצו על המיקרופון ודברו. לחיצה נוספת עוצרת.' : micHint('unsupported')}</p></div>`;
+} else if (!DEV) {
+  showLogin();
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
